@@ -17,8 +17,18 @@ function Add-Rule($name, $params) {
 }
 
 if ($EngineExe -and (Test-Path $EngineExe)) {
-  Add-Rule "Kizuna Mirror (Engine)" @{
-    Direction = "Inbound"; Action = "Allow"; Program = $EngineExe; Profile = "Private"
+  # Aturan khusus program engine: dibuka untuk SEMUA profil jaringan.
+  # Alasannya Mode USB iPhone — adapter "Apple Mobile Device Ethernet"
+  # (jalur hotspot kabel) biasanya terdeteksi Windows sebagai jaringan
+  # Public/Unidentified, jadi aturan Private-only tidak akan meloloskan
+  # koneksi mirroring lewat kabel. Aturan ini sempit: hanya exe engine.
+  $engineRule = Get-NetFirewallRule -DisplayName "Kizuna Mirror (Engine)" -ErrorAction SilentlyContinue
+  if ($engineRule) {
+    $engineRule | Set-NetFirewallRule -Profile Any
+    Write-Host "Diperbarui (semua profil): Kizuna Mirror (Engine)"
+  } else {
+    New-NetFirewallRule -DisplayName "Kizuna Mirror (Engine)" -Direction Inbound -Action Allow -Program $EngineExe -Profile Any | Out-Null
+    Write-Host "Ditambahkan: Kizuna Mirror (Engine)"
   }
 }
 
@@ -43,6 +53,6 @@ Add-Rule "Kizuna Mirror (USB Legacy UDP 7011)" @{
 }
 
 Write-Host ""
-Write-Host "Selesai. Firewall Kizuna Mirror sudah dibuka untuk jaringan Private."
+Write-Host "Selesai. Firewall Kizuna Mirror sudah dibuka (aturan engine: semua profil; aturan port: Private)."
 Write-Host "Tekan Enter untuk menutup."
 [void][System.Console]::ReadLine()
