@@ -2,12 +2,14 @@
 
 Aplikasi Windows untuk **mirroring iPhone (AirPlay) dan Android (USB/Wi-Fi)** ke PC dalam satu UI — dengan target HD 1080p60, mode khusus OBS, dan kontrol dua arah untuk Android.
 
-![version](https://img.shields.io/badge/version-1.2.0-blue) ![platform](https://img.shields.io/badge/platform-Windows%2010%2F11-lightgrey) [![download](https://img.shields.io/badge/download-v1.2.0-brightgreen)](https://github.com/randyapr12/kizuna-miror/releases/tag/v1.2.0)
+![version](https://img.shields.io/badge/version-1.3.0-blue) ![platform](https://img.shields.io/badge/platform-Windows%2010%2F11-lightgrey) [![download](https://img.shields.io/badge/download-v1.3.0-brightgreen)](https://github.com/randyapr12/kizuna-miror/releases/tag/v1.3.0)
 
 ## Fitur
 
 **Tab iPhone (AirPlay — engine UxPlay)**
 - Preset 720p60 / 1080p30 / 1080p60 / 4K60 H.265, decode hardware D3D11, PIN opsional
+- **Mode USB (baru, eksperimental)**: mirroring lewat kabel via Personal Hotspot-over-USB (driver Apple dari iTunes) + set port lama UxPlay, dengan tombol Deteksi iPhone USB buat cek kesiapan PC
+- **Mode Lancar**: optimasi anti-lag untuk 1080p60 (sinkronisasi A/V dimatikan, buffer audio diperkecil, prioritas proses engine dinaikkan)
 - **Mode OBS Langsung**: video + audio dikirim lurus ke OBS lewat RTP (`obs-gstreamer`) — mengatasi layar hitam pada Window/Game Capture
 - Mode Jendela untuk nonton biasa, tombol firewall sekali klik
 
@@ -18,13 +20,13 @@ Aplikasi Windows untuk **mirroring iPhone (AirPlay) dan Android (USB/Wi-Fi)** ke
 
 ## Download
 
-### ⬇️ [Download KizunaMirror-1.2.0-win.zip (227 MB)](https://github.com/randyapr12/kizuna-miror/releases/download/v1.2.0/KizunaMirror-1.2.0-win.zip)
+### ⬇️ [Download KizunaMirror-1.3.0-win.zip (227 MB)](https://github.com/randyapr12/kizuna-miror/releases/download/v1.3.0/KizunaMirror-1.3.0-win.zip)
 
 Semua versi ada di halaman [Releases](https://github.com/randyapr12/kizuna-miror/releases).
 
 Ekstrak zip-nya, jalankan `KizunaMirror.exe` (SmartScreen: *More info → Run anyway*). Panduan lengkap ada di `CARA-PAKAI.txt` (ikut di dalam zip).
 
-SHA-256 file zip: `0478132cd7b3e897babd072fdd49db8a46223f28d878e9ee9467dd925aa0b69f`
+SHA-256 file zip: `1bbf0bf8d0a3ee61a9ed281501ff64248ca9aa3ff0316a2c9c1c596930811d1f`
 
 ## Build dari source
 
