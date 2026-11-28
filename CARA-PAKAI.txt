@@ -1,8 +1,44 @@
-KIZUNA MIRROR v1.2 — Mirroring iPhone & Android ke Windows
+KIZUNA MIRROR v1.3 — Mirroring iPhone & Android ke Windows
 ============================================================
 
-v1.2: sekarang SATU aplikasi untuk dua-duanya.
+Satu aplikasi untuk dua-duanya.
 Tab "iPhone (AirPlay)" dan tab "Android (USB / Wi-Fi)" di bagian atas.
+
+BARU DI v1.3
+- iPhone MODE USB (eksperimental): mirroring lewat kabel.
+- iPhone MODE LANCAR (default nyala): optimasi anti-lag untuk Wi-Fi
+  1080p60 — sinkronisasi A/V dimatikan, buffer audio diperkecil,
+  prioritas proses engine dinaikkan.
+
+================================================================
+BAGIAN iPHONE — MODE USB (BARU, eksperimental)
+================================================================
+Jalurnya: Personal Hotspot iPhone lewat kabel USB (driver resmi
+Apple dari iTunes) + set port lama UxPlay. Bukan AirPlay-USB asli
+ala AirServer (teknologi tertutup) — hasil tergantung iOS kamu.
+
+1. iTunes harus terpasang di PC (driver iPhone dari sana).
+   Di aplikasi: klik "Deteksi iPhone USB" — semua harus siap.
+2. Di iPhone: Pengaturan > Personal Hotspot > aktifkan
+   "Izinkan Orang Lain Bergabung".
+3. Colok iPhone ke PC pakai kabel DATA > pilih Percaya/Trust.
+4. MATIKAN Wi-Fi di iPhone (biar mirroring maksa lewat kabel).
+5. Di aplikasi: tab iPhone > koneksi USB > Mulai Receiver.
+6. iPhone: Control Center > Screen Mirroring > "Kizuna Mirror".
+Sekali saja: klik "Buka Firewall" lagi di v1.3 (ada port tambahan
+buat mode USB: TCP 7100, UDP 6000/6001/7011).
+Kalau nama receiver tidak muncul juga, iOS kamu tidak menawarkan
+jalur ini — kembali ke Wi-Fi + Mode Lancar.
+
+================================================================
+BAGIAN iPHONE — ANTI-LAG WI-FI 1080p60
+================================================================
+- "Mode Lancar" di bagian Kualitas: biarkan MENYALA.
+- PC ke router pakai KABEL LAN. PC ikut Wi-Fi = dua hop nirkabel,
+  itu penyebab lag paling umum di 1080p60.
+- iPhone di Wi-Fi 5 GHz, dekat router, jangan pindah-pindah ruangan.
+- Masih patah-patah? Turun ke preset 1080p30 atau 720p60 — jaringanmu
+  yang jadi batasnya, bukan aplikasinya.
 
 ================================================================
 BAGIAN ANDROID (BARU) — target 1080p60

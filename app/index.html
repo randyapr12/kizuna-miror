@@ -12,7 +12,7 @@
   <div class="brand">
     <div class="logo">K</div>
     <div>
-      <h1>Kizuna Mirror <span class="ver">v1.2</span></h1>
+      <h1>Kizuna Mirror <span class="ver">v1.3</span></h1>
       <p>Mirroring iPhone ke Windows &middot; AirPlay &middot; sampai 1080p60</p>
     </div>
   </div>
@@ -30,11 +30,23 @@
     <div class="hero-left">
       <div class="label">Nama receiver yang muncul di iPhone</div>
       <input id="receiverName" type="text" maxlength="40" value="Kizuna Mirror">
-      <div class="steps">
-        <div><b>1.</b> PC &amp; iPhone di Wi-Fi yang sama (5 GHz buat 1080p60)</div>
+      <div class="label" style="margin-top:12px">Koneksi iPhone</div>
+      <div class="chips" id="iConn">
+        <button data-iconn="wifi" class="chip active">Wi-Fi<span>Cara biasa — PC &amp; iPhone satu jaringan</span></button>
+        <button data-iconn="usb" class="chip">USB &#128268;<span>Lewat kabel + Personal Hotspot — paling anti-lag (eksperimental)</span></button>
+      </div>
+      <div class="steps" id="stepsWifi">
+        <div><b>1.</b> PC &amp; iPhone di Wi-Fi yang sama (5 GHz buat 1080p60; PC pakai kabel LAN = jauh lebih lancar)</div>
         <div><b>2.</b> Klik <b>Mulai Receiver</b> di bawah</div>
         <div><b>3.</b> Di iPhone: geser Control Center &gt; <b>Screen Mirroring</b> &gt; pilih nama di atas</div>
         <div><b>4.</b> Jendela mirroring muncul sendiri &mdash; bisa fullscreen &amp; di-capture OBS</div>
+      </div>
+      <div class="steps hidden" id="stepsUsb">
+        <div><b>1.</b> Di iPhone: Pengaturan &gt; <b>Personal Hotspot</b> &gt; aktifkan "Izinkan Orang Lain Bergabung"</div>
+        <div><b>2.</b> Colok iPhone ke PC pakai kabel data &mdash; pilih <b>Percaya/Trust</b> kalau ditanya</div>
+        <div><b>3.</b> Matikan <b>Wi-Fi di iPhone</b> (biar mirroring maksa lewat kabel; data seluler boleh tetap nyala)</div>
+        <div><b>4.</b> Klik <b>Mulai Receiver</b>, lalu Control Center &gt; <b>Screen Mirroring</b> &gt; pilih nama di atas</div>
+        <div>Perlu iTunes terpasang (driver Apple). Klik <b>Deteksi iPhone USB</b> buat cek kesiapan PC-mu.</div>
       </div>
     </div>
     <div class="hero-right">
@@ -42,6 +54,7 @@
       <button id="btnStop" class="btn danger big" disabled>&#9632; Berhenti</button>
       <button id="btnFirewall" class="btn ghost">&#128737; Buka Firewall (sekali saja)</button>
       <button id="btnDiag" class="btn ghost">&#128269; Diagnostik</button>
+      <button id="btnUsbDetect" class="btn ghost">&#128268; Deteksi iPhone USB</button>
     </div>
   </section>
 
@@ -81,19 +94,20 @@
     <div class="toggles">
       <label class="toggle"><input type="checkbox" id="optFullscreen"><span></span>Fullscreen saat mirroring</label>
       <label class="toggle"><input type="checkbox" id="optHw" checked><span></span>Decode hardware D3D11 (GPU, lebih ringan)</label>
+      <label class="toggle"><input type="checkbox" id="optLowLatency" checked><span></span>Mode Lancar — latensi rendah (sinkronisasi A/V dimatikan, buffer audio kecil, prioritas proses tinggi)</label>
       <label class="toggle"><input type="checkbox" id="optAudio" checked><span></span>Audio dari iPhone keluar di PC</label>
       <label class="toggle"><input type="checkbox" id="optFpsData" checked><span></span>Tampilkan data FPS di log</label>
       <label class="toggle"><input type="checkbox" id="optPin"><span></span>PIN 4 digit
         <input id="pinCode" type="text" inputmode="numeric" maxlength="4" placeholder="1234" class="pin">
       </label>
     </div>
-    <p class="hint">Catatan jujur: resolusi/fps final ditentukan iPhone &amp; jaringanmu. 1080p60 butuh Wi-Fi 5 GHz dan sinyal bagus. Konten DRM (Netflix, Apple TV+) akan tampil hitam di semua receiver non-Apple &mdash; itu proteksi dari Apple, bukan bug.</p>
+    <p class="hint">Catatan jujur: resolusi/fps final ditentukan iPhone &amp; jaringanmu. 1080p60 butuh Wi-Fi 5 GHz dan sinyal bagus. <b>Tips anti-lag terbesar:</b> hubungkan PC ke router pakai <b>kabel LAN</b> (PC lewat Wi-Fi = dua hop nirkabel, itu biang lag paling umum), iPhone di 5 GHz dekat router, dan biarkan <b>Mode Lancar</b> menyala. Konten DRM (Netflix, Apple TV+) akan tampil hitam di semua receiver non-Apple &mdash; itu proteksi dari Apple, bukan bug.</p>
     <p class="hint"><b>Kalau tetap pakai Mode Jendela + OBS Window Capture:</b> matikan Fullscreen di atas (fullscreen = penyebab klasik layar hitam di OBS), jalankan OBS sebagai Administrator, dan di properti Window Capture set Capture Method ke <b>Windows 10 (1903 and up)</b>. Game Capture memang tidak cocok untuk jendela ini. Cara paling pasti tetap Mode OBS Langsung.</p>
   </section>
 
   <section class="card warn">
-    <h2>&#9888; iOS 27 &mdash; perlu tes di iPhone kamu</h2>
-    <p>Ada laporan di proyek UxPlay bahwa di iOS 27 mirroring kadang connect tapi video tidak masuk. Kalau itu terjadi di iPhone kamu: receiver tetap muncul &amp; terhubung, tapi jendela video kosong. Kabari aku dari chat kalau begitu &mdash; kita coba preset lain / jalur cadangan. Untuk iOS 26 ke bawah jalur ini normal.</p>
+    <h2>&#128268; Mode USB iPhone &mdash; eksperimental</h2>
+    <p>Jalur USB memakai Personal Hotspot lewat kabel (driver resmi Apple dari iTunes) + set port lama UxPlay. Ini bukan AirPlay-USB "asli" ala AirServer &mdash; itu teknologi tertutup berbayar yang tidak bisa ditiru proyek open-source. Di banyak PC cara ini jalan dan jauh lebih stabil daripada Wi-Fi, tapi Apple tidak pernah membuka jalur ini resmi buat aplikasi pihak ketiga, jadi hasil akhirnya tergantung iPhone/iOS kamu. Kalau nama receiver tidak muncul juga setelah Wi-Fi iPhone dimatikan, berarti iOS kamu tidak menawarkannya lewat kabel &mdash; pakai Wi-Fi + Mode Lancar, atau Mode OBS Langsung buat streaming.</p>
   </section>
 
   </div><!-- /panelIphone -->

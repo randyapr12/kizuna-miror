@@ -16,10 +16,12 @@ let androidProc = null;
 
 const DEFAULT_SETTINGS = {
   receiverName: 'Kizuna Mirror',
+  conn: 'wifi', // wifi | usb  (iPhone connection path; usb = hotspot-over-cable + legacy ports)
   preset: '1080p60', // 720p60 | 1080p30 | 1080p60 | 4k60
   mode: 'window', // window | obs  (obs = -vrtp/-artp straight into OBS, no window capture)
   fullscreen: false,
   hwDecode: true, // -vs d3d11videosink
+  lowLatency: true, // Mode Lancar: -vsync no + -al 0.1 + engine process priority High
   audio: true,
   pinEnabled: false,
   pinCode: '',
@@ -117,7 +119,12 @@ function saveSettings(s) {
 function buildArgs(s) {
   const p = PRESETS[s.preset] || PRESETS['1080p60'];
   const name = (s.receiverName || 'Kizuna Mirror').trim() || 'Kizuna Mirror';
-  const args = ['-n', name, '-nh', '-s', p.res, '-fps', p.fps, '-p', '7000'];
+  const args = ['-n', name, '-nh', '-s', p.res, '-fps', p.fps];
+  // USB mode uses UxPlay's legacy port set (the documented wired recipe):
+  // TCP 7000/7001/7100 + UDP 6000/6001/7011. Wi-Fi keeps the modern set
+  // (TCP+UDP 7000/7001/7002 via "-p 7000").
+  if (s.conn === 'usb') args.push('-p');
+  else args.push('-p', '7000');
   if (p.h265) args.push('-h265');
   if (s.mode === 'obs') {
     // OBS Direct: engine does not render a window at all. Decrypted video is
@@ -134,6 +141,12 @@ function buildArgs(s) {
   } else {
     if (s.fullscreen) args.push('-fs');
     if (s.hwDecode) args.push('-vs', 'd3d11videosink');
+    // Mode Lancar: "-vsync no" makes the video sink run with sync=false
+    // (frames shown as soon as decoded instead of being held to the A/V
+    // clock) and "-al 0.1" shrinks the audio latency reported to the
+    // client from the 0.25s default. Together they are the engine's own
+    // supported low-latency path (verified in the UxPlay 1.73.6 help).
+    if (s.lowLatency) args.push('-vsync', 'no', '-al', '0.1');
     if (!s.audio) args.push('-as', '0');
   }
   if (s.pinEnabled && /^\d{4}$/.test(s.pinCode || '')) args.push('-pin' + s.pinCode);
@@ -219,8 +232,23 @@ function startEngine(s) {
     engineProc = null;
     sendStatus(false);
   });
+  // Mode Lancar, part 2: raise the engine's process priority so Windows
+  // doesn't starve the decode/render loop when other apps get busy.
+  if (s.lowLatency && process.platform === 'win32' && engineProc.pid) {
+    const pid = engineProc.pid;
+    runPowerShell(
+      'try { $p = Get-Process -Id ' + pid + ' -ErrorAction Stop; $p.PriorityClass = "High"; Write-Output "ok" } catch { Write-Output "gagal" }',
+      8000
+    ).then((r) => {
+      if (/\bok\b/.test(r)) sendLog('Mode Lancar: prioritas proses engine = High.');
+    });
+  }
   sendStatus(true);
-  return { ok: true, msg: 'Receiver berjalan. Di iPhone: Control Center > Screen Mirroring > "' + s.receiverName + '".' };
+  const how =
+    s.conn === 'usb'
+      ? 'Mode USB: Personal Hotspot iPhone harus ON, kabel tercolok, dan Wi-Fi iPhone OFF. Di iPhone: Control Center > Screen Mirroring > "' + s.receiverName + '".'
+      : 'Di iPhone: Control Center > Screen Mirroring > "' + s.receiverName + '".';
+  return { ok: true, msg: 'Receiver berjalan. ' + how };
 }
 
 function stopEngine() {
@@ -266,6 +294,56 @@ async function diagnostics() {
   return out.trim() || 'Tidak ada output diagnostik.';
 }
 
+// Readiness check for iPhone USB mode. The wired path is: iPhone Personal
+// Hotspot over the USB cable (Apple's own "Apple Mobile Device Ethernet"
+// adapter, installed with iTunes) gives phone and PC a shared IP link
+// (172.20.10.x); the receiver then runs on UxPlay's legacy ports on all
+// interfaces, that link included. This checks the three prerequisites:
+// Apple Mobile Device Service, a USB-connected iPhone, and the adapter.
+async function usbDetect() {
+  if (process.platform !== 'win32') {
+    return { ok: false, lines: ['Deteksi USB hanya jalan di Windows.'] };
+  }
+  const cmd = [
+    `$svc = Get-Service 'Apple Mobile Device Service' -ErrorAction SilentlyContinue; if ($svc) { Write-Output ('AMDS=' + $svc.Status) } else { Write-Output 'AMDS=Missing' }`,
+    `$dev = Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.FriendlyName -match 'Apple iPhone|Apple Mobile Device USB' } | Select-Object -First 3; if ($dev) { $dev | ForEach-Object { Write-Output ('DEVICE=' + $_.FriendlyName) } } else { Write-Output 'DEVICE=None' }`,
+    `$ad = Get-NetAdapter -ErrorAction SilentlyContinue | Where-Object { $_.InterfaceDescription -match 'Apple' } | Select-Object -First 2; if ($ad) { $ad | ForEach-Object { Write-Output ('ADAPTER=' + $_.Name + ' [' + $_.Status + ']'); $ip = Get-NetIPAddress -InterfaceIndex $_.ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue | Select-Object -First 1; if ($ip) { Write-Output ('TETHERIP=' + $ip.IPAddress) } } } else { Write-Output 'ADAPTER=None' }`,
+  ].join('; ');
+  const out = await runPowerShell(cmd, 30000);
+  const lines = [];
+  let amdsOk = false;
+  let deviceOk = false;
+  if (/AMDS=Running/.test(out)) {
+    amdsOk = true;
+    lines.push('Apple Mobile Device Service: berjalan — driver USB iPhone siap.');
+  } else if (/AMDS=Missing/.test(out)) {
+    lines.push('Apple Mobile Device Service: TIDAK ADA — install iTunes dari apple.com dulu (driver iPhone-nya dari sana).');
+  } else {
+    lines.push('Apple Mobile Device Service: terpasang tapi berhenti — buka Services, Start layanan itu, atau restart PC.');
+  }
+  const devs = [...out.matchAll(/DEVICE=(.+)/g)].map((m) => m[1].trim()).filter((v) => v !== 'None');
+  if (devs.length) {
+    deviceOk = true;
+    devs.forEach((d) => lines.push('iPhone via USB: terdeteksi — ' + d + '.'));
+  } else {
+    lines.push('iPhone via USB: belum terdeteksi — colok kabel DATA, buka kunci iPhone, dan pilih "Trust/Percaya" kalau muncul prompt.');
+  }
+  const ads = [...out.matchAll(/ADAPTER=(.+)/g)].map((m) => m[1].trim()).filter((v) => v !== 'None');
+  const tip = out.match(/TETHERIP=(\d+\.\d+\.\d+\.\d+)/);
+  if (ads.length) {
+    ads.forEach((a) => lines.push('Adapter jaringan USB Apple: ' + a + ' — jalur kabel aktif.'));
+    if (tip) lines.push('IP PC di jalur kabel: ' + tip[1] + ' (iPhone menjangkau receiver lewat alamat ini).');
+  } else {
+    lines.push('Adapter jaringan USB Apple: belum muncul — sambil kabel tercolok, aktifkan Personal Hotspot di iPhone (Pengaturan > Personal Hotspot > Izinkan Orang Lain Bergabung).');
+  }
+  lines.push(
+    amdsOk && deviceOk
+      ? 'Kesimpulan: PC siap buat Mode USB. Tinggal Personal Hotspot ON + Wi-Fi iPhone OFF, lalu Mulai Receiver.'
+      : 'Kesimpulan: perbaiki dulu yang kurang di atas, lalu cek lagi.'
+  );
+  return { ok: amdsOk && deviceOk, lines };
+}
+
 function openFirewall() {
   const script = path.join(scriptsDir(), 'Open-Firewall.ps1');
   if (process.platform !== 'win32') return { ok: false, msg: 'Hanya untuk Windows.' };
@@ -274,7 +352,7 @@ function openFirewall() {
   execFile('powershell.exe', ['-NoProfile', '-Command', cmd], { windowsHide: true }, (e) => {
     if (e) sendLog('Firewall: ' + e.message);
   });
-  return { ok: true, msg: 'Jendela UAC akan muncul — klik Yes, script akan membuka port 7000-7002 (TCP/UDP) + 5353 (UDP) untuk jaringan Private.' };
+  return { ok: true, msg: 'Jendela UAC akan muncul — klik Yes, script akan membuka port 7000-7002 (TCP/UDP) + 5353 (UDP) + port legacy USB (TCP 7100, UDP 6000/6001/7011) untuk jaringan Private.' };
 }
 
 function createWindow() {
@@ -321,6 +399,7 @@ ipcMain.handle('start-engine', (_e, s) => {
 ipcMain.handle('stop-engine', () => stopEngine());
 ipcMain.handle('engine-running', () => !!engineProc);
 ipcMain.handle('diagnostics', () => diagnostics());
+ipcMain.handle('usb-detect', () => usbDetect());
 ipcMain.handle('open-firewall', () => openFirewall());
 ipcMain.handle('open-engine-folder', () => {
   shell.openPath(engineDir());

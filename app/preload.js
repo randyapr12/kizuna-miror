@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('mirror', {
   stop: () => ipcRenderer.invoke('stop-engine'),
   running: () => ipcRenderer.invoke('engine-running'),
   diagnostics: () => ipcRenderer.invoke('diagnostics'),
+  usbDetect: () => ipcRenderer.invoke('usb-detect'),
   openFirewall: () => ipcRenderer.invoke('open-firewall'),
   openEngineFolder: () => ipcRenderer.invoke('open-engine-folder'),
   openEngineNative: () => ipcRenderer.invoke('open-engine-native'),

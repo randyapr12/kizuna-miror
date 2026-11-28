@@ -31,6 +31,16 @@ Add-Rule "Kizuna Mirror (Port 7000-7002 UDP)" @{
 Add-Rule "Kizuna Mirror (mDNS 5353 UDP)" @{
   Direction = "Inbound"; Action = "Allow"; Protocol = "UDP"; LocalPort = "5353"; Profile = "Private"
 }
+# Port legacy untuk Mode USB iPhone (set port lama UxPlay: -p tanpa nomor)
+Add-Rule "Kizuna Mirror (USB Legacy TCP 7100)" @{
+  Direction = "Inbound"; Action = "Allow"; Protocol = "TCP"; LocalPort = "7100"; Profile = "Private"
+}
+Add-Rule "Kizuna Mirror (USB Legacy UDP 6000-6001)" @{
+  Direction = "Inbound"; Action = "Allow"; Protocol = "UDP"; LocalPort = "6000-6001"; Profile = "Private"
+}
+Add-Rule "Kizuna Mirror (USB Legacy UDP 7011)" @{
+  Direction = "Inbound"; Action = "Allow"; Protocol = "UDP"; LocalPort = "7011"; Profile = "Private"
+}
 
 Write-Host ""
 Write-Host "Selesai. Firewall Kizuna Mirror sudah dibuka untuk jaringan Private."

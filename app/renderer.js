@@ -28,13 +28,16 @@ function currentAndroidSettings() {
 function currentSettings() {
   const active = document.querySelector('#presets .chip.active');
   const modeActive = document.querySelector('#modes .chip.active');
+  const iConnActive = document.querySelector('#iConn .chip.active');
   return {
     android: currentAndroidSettings(),
     receiverName: $('receiverName').value,
+    conn: iConnActive ? iConnActive.dataset.iconn : 'wifi',
     preset: active ? active.dataset.preset : '1080p60',
     mode: modeActive ? modeActive.dataset.mode : 'window',
     fullscreen: $('optFullscreen').checked,
     hwDecode: $('optHw').checked,
+    lowLatency: $('optLowLatency').checked,
     audio: $('optAudio').checked,
     fpsData: $('optFpsData').checked,
     pinEnabled: $('optPin').checked,
@@ -61,17 +64,49 @@ function applySettings(s) {
   if (!s) return;
   applyAndroidSettings(s.android);
   $('receiverName').value = s.receiverName || 'Kizuna Mirror';
+  setIConn(s.conn || 'wifi');
   document.querySelectorAll('#presets .chip').forEach((c) =>
     c.classList.toggle('active', c.dataset.preset === s.preset)
   );
   setMode(s.mode || 'window');
   $('optFullscreen').checked = !!s.fullscreen;
   $('optHw').checked = !!s.hwDecode;
+  $('optLowLatency').checked = s.lowLatency !== false;
   $('optAudio').checked = !!s.audio;
   $('optFpsData').checked = !!s.fpsData;
   $('optPin').checked = !!s.pinEnabled;
   $('pinCode').value = s.pinCode || '';
 }
+
+function setIConn(conn) {
+  document.querySelectorAll('#iConn .chip').forEach((c) =>
+    c.classList.toggle('active', c.dataset.iconn === conn)
+  );
+  $('stepsWifi').classList.toggle('hidden', conn !== 'wifi');
+  $('stepsUsb').classList.toggle('hidden', conn !== 'usb');
+}
+
+document.querySelectorAll('#iConn .chip').forEach((chip) => {
+  chip.addEventListener('click', () => {
+    setIConn(chip.dataset.iconn);
+    window.mirror.saveSettings(currentSettings());
+    log(
+      chip.dataset.iconn === 'usb'
+        ? '[iPhone] Koneksi USB dipilih — jalur hotspot kabel + port legacy. Berlaku saat receiver dimulai.'
+        : '[iPhone] Koneksi Wi-Fi dipilih. Berlaku saat receiver dimulai.'
+    );
+  });
+});
+
+$('btnUsbDetect').addEventListener('click', async () => {
+  log('[USB] Mengecek kesiapan Mode USB iPhone...');
+  try {
+    const r = await window.mirror.usbDetect();
+    (r.lines || []).forEach((l) => log('[USB] ' + l));
+  } catch (e) {
+    log('[USB] Deteksi gagal: ' + e.message);
+  }
+});
 
 function setRunning(running) {
   $('statusPill').className = 'pill ' + (running ? 'on' : 'off');
@@ -161,7 +196,7 @@ function scheduleSave() {
   saveTimer = setTimeout(() => window.mirror.saveSettings(currentSettings()), 400);
 }
 ['receiverName', 'pinCode'].forEach((id) => $(id).addEventListener('input', scheduleSave));
-['optFullscreen', 'optHw', 'optAudio', 'optFpsData', 'optPin'].forEach((id) =>
+['optFullscreen', 'optHw', 'optLowLatency', 'optAudio', 'optFpsData', 'optPin'].forEach((id) =>
   $(id).addEventListener('change', scheduleSave)
 );
 
@@ -171,7 +206,7 @@ $('btnStart').addEventListener('click', async () => {
     log('PIN harus tepat 4 digit angka, atau matikan opsi PIN.');
     return;
   }
-  log('Memulai receiver "' + s.receiverName + '" preset ' + s.preset + '...');
+  log('Memulai receiver "' + s.receiverName + '" preset ' + s.preset + ' via ' + (s.conn === 'usb' ? 'USB' : 'Wi-Fi') + (s.lowLatency ? ' + Mode Lancar' : '') + '...');
   const r = await window.mirror.start(s);
   log(r.msg);
   if (r.ok) setRunning(true);
