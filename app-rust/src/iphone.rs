@@ -74,16 +74,31 @@ pub fn build_args(s: &Settings) -> Vec<String> {
             args.push("-fs".into());
         }
         if s.hw_decode {
+            // Full GPU pipeline, frames never leave GPU memory:
+            // d3d11h264dec (DXVA decode on the GPU) -> d3d11convert
+            // (GPU color conversion) -> d3d11videosink (D3D11 swapchain).
+            // Before v2.0.2 only the sink was D3D11 while the decoder stayed
+            // at the "decodebin" default and the converter at software
+            // "videoconvert", so every frame was copied GPU->CPU, converted
+            // on the CPU, then uploaded back to the GPU -- a classic source
+            // of judder at 1080p60. The bundled engine (GStreamer 1.28.1
+            // d3d11 plugin) ships all three elements.
+            args.push("-vd".into());
+            args.push(if p.h265 { "d3d11h265dec" } else { "d3d11h264dec" }.into());
+            args.push("-vc".into());
+            args.push("d3d11convert".into());
             args.push("-vs".into());
             args.push("d3d11videosink".into());
         }
-        // Mode Lancar: "-vsync no" makes the video sink run with sync=false
-        // (frames shown as soon as decoded instead of being held to the A/V
-        // clock) and "-al 0.1" shrinks the audio latency reported to the
-        // client from the 0.25s default.
+        // Mode Lancar: "-al 0.1" shrinks the audio latency reported to the
+        // client from the 0.25s default, and the engine process priority is
+        // raised to High (see main.rs). Deliberately NO "-vsync no" anymore:
+        // that disabled timestamp synchronization so frames were presented
+        // the instant they decoded, with uneven pacing -- lower latency but
+        // visibly patah-patah (judder). Upstream UxPlay recommends the
+        // default timestamp synchronization for smooth 60 fps playback, which
+        // is also how AirServer paces frames.
         if s.low_latency {
-            args.push("-vsync".into());
-            args.push("no".into());
             args.push("-al".into());
             args.push("0.1".into());
         }
@@ -148,6 +163,61 @@ pub fn write_uxplayrc(s: &Settings) -> Option<PathBuf> {
     let content = lines.join("\r\n") + "\r\n";
     std::fs::write(&rc_path, content).ok()?;
     Some(rc_path)
+}
+
+// CRITICAL (root cause of the "patah-patah" reports, found 2026-12-20):
+// the bundled uxplay-windows engine does NOT take its options from our
+// command line. Like upstream leapbtw/uxplay-windows, it reads them from
+// %APPDATA%\leapbtw\uxplay-windows\arguments.txt (a machine-wide
+// %ProgramData%\uxplay-windows\arguments.txt takes precedence if present),
+// falling back to the built-in default "-n uxplay-windows -nh". Our app
+// only wrote ~/.uxplayrc + CLI args, so arguments.txt kept that default
+// from first install and the engine ran without our preset/-fps 60/D3D11
+// sink/Mode Lancar options ever being guaranteed to apply (UxPlay's own
+// default framerate cap is 30 fps). Write arguments.txt on every start so
+// the engine really runs with the settings shown in the UI. A pre-existing
+// foreign file is backed up once, never overwritten blindly.
+pub fn arguments_txt_path() -> Option<PathBuf> {
+    let base = dirs::config_dir()?;
+    Some(
+        base.join("leapbtw")
+            .join("uxplay-windows")
+            .join("arguments.txt"),
+    )
+}
+
+pub fn programdata_arguments_exists() -> bool {
+    PathBuf::from(r"C:\ProgramData\uxplay-windows\arguments.txt").exists()
+}
+
+pub fn write_arguments_txt(s: &Settings) -> Option<PathBuf> {
+    let path = arguments_txt_path()?;
+    let dir = path.parent()?;
+    std::fs::create_dir_all(dir).ok()?;
+    let args = build_args(s);
+    // Single line, space-separated, shlex-style quoting for values that
+    // contain spaces (receiver name, -vrtp/-artp pipelines).
+    let line = args
+        .iter()
+        .map(|a| {
+            if a.contains(' ') || a.contains('"') {
+                format!("\"{}\"", a.replace('"', "\\\""))
+            } else {
+                a.clone()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ");
+    if path.exists() {
+        if let Ok(old) = std::fs::read_to_string(&path) {
+            let bak = dir.join("arguments.txt.bak-kizuna");
+            if !bak.exists() && old.trim() != line {
+                let _ = std::fs::write(&bak, old);
+            }
+        }
+    }
+    std::fs::write(&path, line + "\r\n").ok()?;
+    Some(path)
 }
 
 pub fn obs_pipeline_combined(s: &Settings) -> String {

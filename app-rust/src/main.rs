@@ -14,7 +14,7 @@ use std::io::{BufRead, BufReader};
 use std::process::{Child, Stdio};
 use std::sync::mpsc::{channel, Receiver, Sender};
 
-const VERSION: &str = "2.0.1";
+const VERSION: &str = "2.0.2";
 
 // Palette (matches the v1.x dark UI)
 const BG: egui::Color32 = egui::Color32::from_rgb(10, 10, 22);
@@ -142,12 +142,22 @@ impl App {
             std::thread::sleep(std::time::Duration::from_millis(400));
         }
         let rc = iphone::write_uxplayrc(&s);
+        // The engine actually reads its options from arguments.txt (see
+        // iphone::write_arguments_txt) -- without this, it silently runs
+        // with its built-in defaults (30 fps cap, no D3D11 pipeline).
+        let argtxt = iphone::write_arguments_txt(&s);
         let args = iphone::build_args(&s);
         self.log(&format!(
-            "Menulis konfigurasi: {}",
+            "Menulis konfigurasi: {} + {}",
             rc.map(|p| p.display().to_string())
-                .unwrap_or_else(|| "(gagal, lanjut pakai argumen CLI)".into())
+                .unwrap_or_else(|| "(uxplayrc gagal)".into()),
+            argtxt
+                .map(|p| p.display().to_string())
+                .unwrap_or_else(|| "(arguments.txt gagal!)".into())
         ));
+        if iphone::programdata_arguments_exists() {
+            self.log("PERINGATAN: ada C:\\ProgramData\\uxplay-windows\\arguments.txt yang menimpa konfigurasi aplikasi ini. Hapus file itu supaya preset/fps dari sini yang dipakai engine.");
+        }
         self.log(&format!("Menjalankan engine: uxplay-windows.exe {}", args.join(" ")));
         let spawned = sys::quiet_command(&exe.to_string_lossy())
             .args(&args)
@@ -721,11 +731,11 @@ impl App {
             );
             ui.checkbox(
                 &mut self.settings.hw_decode,
-                "Decode hardware D3D11 (GPU, lebih ringan)",
+                "Decode hardware D3D11 penuh di GPU (decoder + converter + sink — kunci smooth 60fps; matikan kalau layar hitam)",
             );
             ui.checkbox(
                 &mut self.settings.low_latency,
-                "Mode Lancar — latensi rendah (sinkronisasi A/V dimatikan, buffer audio kecil, prioritas proses tinggi)",
+                "Mode Lancar — frame dipacing sinkron timestamp (anti patah-patah), buffer audio kecil, prioritas proses tinggi",
             );
             ui.checkbox(&mut self.settings.audio, "Audio dari iPhone keluar di PC");
             ui.checkbox(&mut self.settings.fps_data, "Tampilkan data FPS di log");

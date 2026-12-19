@@ -147,7 +147,8 @@ pub fn set_priority_high(pid: u32) -> bool {
 
 // The uxplay-windows bundle relaunches itself: the process we spawn is a
 // short-lived launcher and the real engine continues as a separate process
-// with no command-line args (it reads .uxplayrc). Tracking only the child
+// with no command-line args (it reads arguments.txt, see iphone.rs).
+// Tracking only the child
 // PID therefore loses the engine: status flips off, Stop misses it, and
 // every extra "Mulai" click stacks another competing engine. Track and
 // control the engine by image name instead.

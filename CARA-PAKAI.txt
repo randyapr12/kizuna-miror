@@ -1,8 +1,20 @@
-KIZUNA MIRROR v2.0.1 — Mirroring iPhone & Android ke Windows
+KIZUNA MIRROR v2.0.2 — Mirroring iPhone & Android ke Windows
 ============================================================
 
 Satu aplikasi untuk dua-duanya.
 Tab "iPhone (AirPlay)" dan tab "Android (USB / Wi-Fi)" di bagian atas.
+
+BARU DI v2.0.2 (smooth 60 fps)
+- Ketemu penyebab mirroring patah-patah: engine membaca opsinya dari
+  file arguments.txt yang masih berisi bawaan (cap 30 fps), jadi
+  preset 1080p60 dan Mode Lancar tidak diterapkan. Sekarang aplikasi
+  menulis file itu otomatis setiap receiver dimulai.
+- Pipeline video sekarang full GPU: decode + konversi + tampil semua
+  di D3D11, frame tidak lagi bolak-balik CPU-GPU.
+- Frame dipacing sinkron timestamp supaya gerakannya rata 60 fps
+  (sebelumnya ditampilkan secepatnya tanpa pacing = patah-patah).
+- Kalau layar hitam setelah update, matikan centang "Decode hardware
+  D3D11 penuh" lalu mulai ulang receiver (jalur software).
 
 BARU DI v2.0.1 (perbaikan penting)
 - Engine iPhone sekarang dilacak dari proses aslinya. Di v2.0, engine
