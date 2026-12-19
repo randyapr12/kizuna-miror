@@ -1,8 +1,17 @@
-KIZUNA MIRROR v1.3 — Mirroring iPhone & Android ke Windows
+KIZUNA MIRROR v2.0 — Mirroring iPhone & Android ke Windows
 ============================================================
 
 Satu aplikasi untuk dua-duanya.
 Tab "iPhone (AirPlay)" dan tab "Android (USB / Wi-Fi)" di bagian atas.
+
+BARU DI v2.0
+- Aplikasi ditulis ulang pakai RUST (native, tanpa Electron).
+  Jauh lebih ringan: file aplikasi menyusut dari ~190 MB jadi
+  di bawah 15 MB, buka aplikasi lebih cepat, RAM jauh lebih hemat.
+- SEMUA fitur v1.3 tetap ada: Mode USB iPhone (eksperimental),
+  Mode Lancar anti-lag, Mode OBS Langsung, tab Android lengkap.
+- Pengaturan lama kamu (nama receiver, preset, dll) terbaca otomatis
+  dari file settings yang sama — tidak perlu atur ulang.
 
 BARU DI v1.3
 - iPhone MODE USB (eksperimental): mirroring lewat kabel.

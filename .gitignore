@@ -21,3 +21,8 @@ Thumbs.db
 
 # fetched binary (via fetch-engines.*)
 app/obs-plugin/
+
+# rust build output & generated icon (source is icon.*.b64)
+app-rust/target/
+app-rust/icon.png
+app-rust/icon.ico
