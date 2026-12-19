@@ -1,8 +1,15 @@
-KIZUNA MIRROR v2.0 — Mirroring iPhone & Android ke Windows
+KIZUNA MIRROR v2.0.1 — Mirroring iPhone & Android ke Windows
 ============================================================
 
 Satu aplikasi untuk dua-duanya.
 Tab "iPhone (AirPlay)" dan tab "Android (USB / Wi-Fi)" di bagian atas.
+
+BARU DI v2.0.1 (perbaikan penting)
+- Engine iPhone sekarang dilacak dari proses aslinya. Di v2.0, engine
+  bisa nyangkut (orphan) dan menumpuk dobel sehingga mirroring lag
+  dan tidak smooth. Sekarang: sisa engine lama dibersihkan otomatis,
+  tombol Berhenti dan menutup aplikasi benar-benar mematikan engine,
+  dan prioritas High Mode Lancar diterapkan ke engine aslinya.
 
 BARU DI v2.0
 - Aplikasi ditulis ulang pakai RUST (native, tanpa Electron).

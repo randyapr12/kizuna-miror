@@ -14,7 +14,7 @@ use std::io::{BufRead, BufReader};
 use std::process::{Child, Stdio};
 use std::sync::mpsc::{channel, Receiver, Sender};
 
-const VERSION: &str = "2.0";
+const VERSION: &str = "2.0.1";
 
 // Palette (matches the v1.x dark UI)
 const BG: egui::Color32 = egui::Color32::from_rgb(10, 10, 22);
@@ -35,6 +35,7 @@ enum Msg {
     AndroidStarted(Child),
     AndroidStartFailed,
     WifiIp(String),
+    EngineExternal(bool),
 }
 
 #[derive(PartialEq, Clone, Copy)]
@@ -51,6 +52,9 @@ struct App {
     log_text: String,
     log_dirty: bool,
     engine: Option<Child>,
+    // Real engine process alive even after its launcher (our child) exited.
+    engine_external: bool,
+    last_proc_check: std::time::Instant,
     android_proc: Option<Child>,
     android_starting: bool,
     obs_status: String,
@@ -70,12 +74,19 @@ impl App {
             log_text: String::new(),
             log_dirty: true,
             engine: None,
+            engine_external: false,
+            last_proc_check: std::time::Instant::now(),
             android_proc: None,
             android_starting: false,
             obs_status: iphone::obs_status_text(),
             tx,
             rx,
         };
+        // Clean slate: an engine left over from a previous session competes
+        // for the AirPlay ports/mDNS and makes mirroring laggy and flaky.
+        if sys::kill_by_image(sys::ENGINE_IMAGE) {
+            app.log("Engine sisa dari sesi sebelumnya ditemukan dan dibersihkan. Klik \"Mulai Receiver\" untuk mulai bersih.");
+        }
         app.log("Kizuna Mirror siap. Klik \"Mulai Receiver\", lalu pilih nama di atas dari Screen Mirroring iPhone.");
         app
     }
@@ -93,7 +104,7 @@ impl App {
     }
 
     fn engine_running(&self) -> bool {
-        self.engine.is_some()
+        self.engine.is_some() || self.engine_external
     }
     fn android_running(&self) -> bool {
         self.android_proc.is_some() || self.android_starting
@@ -101,7 +112,7 @@ impl App {
 
     // ---- iPhone engine ----
     fn start_engine(&mut self, ctx: &egui::Context) {
-        if self.engine.is_some() {
+        if self.engine_running() {
             self.log("Receiver sudah berjalan.");
             return;
         }
@@ -124,6 +135,12 @@ impl App {
             if s.conn == "usb" { "USB" } else { "Wi-Fi" },
             if s.low_latency { " + Mode Lancar" } else { "" }
         ));
+        // Guarantee a single engine instance: a leftover from an earlier
+        // start would fight this one for ports 7000-7002 and mDNS.
+        if sys::kill_by_image(sys::ENGINE_IMAGE) {
+            self.log("Engine lama dibersihkan dulu supaya tidak dobel.");
+            std::thread::sleep(std::time::Duration::from_millis(400));
+        }
         let rc = iphone::write_uxplayrc(&s);
         let args = iphone::build_args(&s);
         self.log(&format!(
@@ -140,7 +157,6 @@ impl App {
             .spawn();
         match spawned {
             Ok(mut child) => {
-                let pid = child.id();
                 if let Some(out) = child.stdout.take() {
                     spawn_reader(out, self.tx.clone(), ctx.clone(), false);
                 }
@@ -152,12 +168,18 @@ impl App {
                     let tx = self.tx.clone();
                     let ctx2 = ctx.clone();
                     std::thread::spawn(move || {
-                        if sys::set_priority_high(pid) {
+                        // The spawned process is only a launcher; the real
+                        // engine appears a moment later under the same image
+                        // name. Raise priority by name, twice, to catch it.
+                        std::thread::sleep(std::time::Duration::from_millis(1200));
+                        if sys::set_priority_high_by_image(sys::ENGINE_IMAGE) {
                             let _ = tx.send(Msg::Log(
                                 "Mode Lancar: prioritas proses engine = High.".into(),
                             ));
                             ctx2.request_repaint();
                         }
+                        std::thread::sleep(std::time::Duration::from_millis(2500));
+                        let _ = sys::set_priority_high_by_image(sys::ENGINE_IMAGE);
                     });
                 }
                 let how = if s.conn == "usb" {
@@ -178,13 +200,18 @@ impl App {
     }
 
     fn stop_engine(&mut self) {
-        match self.engine.take() {
-            Some(mut child) => {
-                self.log(&format!("Menghentikan engine (PID {})...", child.id()));
-                sys::kill_tree(&mut child);
-                self.log("Receiver dihentikan.");
-            }
-            None => self.log("Receiver memang sedang berhenti."),
+        let had_child = self.engine.is_some();
+        if let Some(mut child) = self.engine.take() {
+            self.log(&format!("Menghentikan engine (PID {})...", child.id()));
+            sys::kill_tree(&mut child);
+        }
+        // The real engine outlives its launcher; kill it by image name too.
+        let killed = sys::kill_by_image(sys::ENGINE_IMAGE);
+        self.engine_external = false;
+        if had_child || killed {
+            self.log("Receiver dihentikan.");
+        } else {
+            self.log("Receiver memang sedang berhenti.");
         }
     }
 
@@ -267,13 +294,33 @@ impl App {
         }
     }
 
-    fn poll_children(&mut self) {
+    fn poll_children(&mut self, ctx: &egui::Context) {
         if let Some(child) = &mut self.engine {
             if let Ok(Some(status)) = child.try_wait() {
                 let code = status.code().map(|c| c.to_string()).unwrap_or_else(|| "?".into());
                 self.engine = None;
-                self.log(&format!("Engine berhenti (kode {}).", code));
+                if sys::process_running(sys::ENGINE_IMAGE) {
+                    // Launcher exited, real engine continues detached.
+                    self.engine_external = true;
+                    self.log("Engine utama berjalan (launcher selesai) — tetap terpantau, tombol Berhenti tetap berfungsi.");
+                } else {
+                    self.engine_external = false;
+                    self.log(&format!("Engine berhenti (kode {}).", code));
+                }
             }
+        }
+        // Keep the status honest if the detached engine dies on its own
+        // (or appears) while we hold no child handle. Checked off-thread.
+        if self.last_proc_check.elapsed() >= std::time::Duration::from_secs(1) {
+            self.last_proc_check = std::time::Instant::now();
+            let tx = self.tx.clone();
+            let ctx2 = ctx.clone();
+            std::thread::spawn(move || {
+                let running = sys::process_running(sys::ENGINE_IMAGE);
+                if tx.send(Msg::EngineExternal(running)).is_ok() {
+                    ctx2.request_repaint();
+                }
+            });
         }
         if let Some(child) = &mut self.android_proc {
             if let Ok(Some(status)) = child.try_wait() {
@@ -298,6 +345,14 @@ impl App {
                 }
                 Msg::WifiIp(ip) => {
                     self.settings.android.wifi_ip = ip;
+                }
+                Msg::EngineExternal(running) => {
+                    if self.engine.is_none() {
+                        if self.engine_external && !running {
+                            self.log("Engine berhenti.");
+                        }
+                        self.engine_external = running;
+                    }
                 }
             }
         }
@@ -983,9 +1038,9 @@ impl App {
 impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.drain_messages();
-        self.poll_children();
+        self.poll_children(ctx);
         if ctx.input(|i| i.viewport().close_requested()) {
-            if self.engine.is_some() {
+            if self.engine_running() {
                 self.stop_engine();
             }
             if self.android_proc.is_some() {

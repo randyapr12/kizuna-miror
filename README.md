@@ -2,10 +2,11 @@
 
 Aplikasi Windows untuk **mirroring iPhone (AirPlay) dan Android (USB/Wi-Fi)** ke PC dalam satu UI — dengan target HD 1080p60, mode khusus OBS, dan kontrol dua arah untuk Android.
 
-![version](https://img.shields.io/badge/version-2.0.0-blue) ![platform](https://img.shields.io/badge/platform-Windows%2010%2F11-lightgrey) [![download](https://img.shields.io/badge/download-v2.0.0-brightgreen)](https://github.com/randyapr12/kizuna-miror/releases/tag/v2.0.0)
+![version](https://img.shields.io/badge/version-2.0.1-blue) ![platform](https://img.shields.io/badge/platform-Windows%2010%2F11-lightgrey) [![download](https://img.shields.io/badge/download-v2.0.1-brightgreen)](https://github.com/randyapr12/kizuna-miror/releases/tag/v2.0.1)
 
 ## Fitur
 
+- **v2.0.1: perbaikan engine nyangkut** — di v2.0 engine iPhone bisa orphan dan menumpuk dobel (penyebab mirroring lag/tidak smooth); sekarang selalu satu engine, status jujur, Berhenti/tutup aplikasi benar-benar mematikan engine.
 - **v2.0: aplikasi ditulis ulang pakai Rust (native, tanpa Electron)** — file aplikasi menyusut dari ~190 MB jadi 4,4 MB, zip rilis dari 227 MB jadi 119 MB, RAM jauh lebih hemat. Semua fitur di bawah tetap ada, pengaturan lama terbaca otomatis.
 
 **Tab iPhone (AirPlay — engine UxPlay)**
@@ -22,13 +23,13 @@ Aplikasi Windows untuk **mirroring iPhone (AirPlay) dan Android (USB/Wi-Fi)** ke
 
 ## Download
 
-### ⬇️ [Download KizunaMirror-2.0.0-win.zip (119 MB)](https://github.com/randyapr12/kizuna-miror/releases/download/v2.0.0/KizunaMirror-2.0.0-win.zip)
+### ⬇️ [Download KizunaMirror-2.0.1-win.zip (119 MB)](https://github.com/randyapr12/kizuna-miror/releases/download/v2.0.1/KizunaMirror-2.0.1-win.zip)
 
 Semua versi ada di halaman [Releases](https://github.com/randyapr12/kizuna-miror/releases).
 
 Ekstrak zip-nya, jalankan `KizunaMirror.exe` (SmartScreen: *More info → Run anyway*). Panduan lengkap ada di `CARA-PAKAI.txt` (ikut di dalam zip).
 
-SHA-256 file zip: `cf662df9d59c2a11af086d716ac714751aa2599018e99c8fc6fb348ebf1707ee`
+SHA-256 file zip: `3d96dd4649fbf0ce470402381041bf5b7cd28420e215474355b7619e9696e1b7`
 
 ## Build dari source
 

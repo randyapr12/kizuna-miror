@@ -145,6 +145,56 @@ pub fn set_priority_high(pid: u32) -> bool {
     run_powershell(&cmd).contains("ok")
 }
 
+// The uxplay-windows bundle relaunches itself: the process we spawn is a
+// short-lived launcher and the real engine continues as a separate process
+// with no command-line args (it reads .uxplayrc). Tracking only the child
+// PID therefore loses the engine: status flips off, Stop misses it, and
+// every extra "Mulai" click stacks another competing engine. Track and
+// control the engine by image name instead.
+pub const ENGINE_IMAGE: &str = "uxplay-windows.exe";
+
+pub fn process_running(image: &str) -> bool {
+    if !cfg!(windows) {
+        return false;
+    }
+    match quiet_command("tasklist")
+        .args(["/FI", &format!("IMAGENAME eq {}", image), "/NH"])
+        .output()
+    {
+        Ok(o) => String::from_utf8_lossy(&o.stdout)
+            .to_lowercase()
+            .contains(&image.to_lowercase()),
+        Err(_) => false,
+    }
+}
+
+/// Kill every process with this image name. True if any was running.
+pub fn kill_by_image(image: &str) -> bool {
+    if !cfg!(windows) || !process_running(image) {
+        return false;
+    }
+    let _ = quiet_command("taskkill")
+        .args(["/IM", image, "/T", "/F"])
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status();
+    true
+}
+
+/// Mode Lancar: raise priority of every process with this image name
+/// (the real engine, not the short-lived launcher we spawned).
+pub fn set_priority_high_by_image(image: &str) -> bool {
+    if !cfg!(windows) {
+        return false;
+    }
+    let name = image.trim_end_matches(".exe");
+    let cmd = format!(
+        "try {{ $ps = Get-Process -Name '{}' -ErrorAction Stop; $ps | ForEach-Object {{ $_.PriorityClass = \"High\" }}; Write-Output \"ok\" }} catch {{ Write-Output \"gagal\" }}",
+        name
+    );
+    run_powershell(&cmd).contains("ok")
+}
+
 pub fn open_folder(path: &PathBuf) {
     if cfg!(windows) {
         let _ = Command::new("explorer.exe").arg(path).spawn();
