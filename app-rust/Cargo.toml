@@ -1,6 +1,6 @@
 [package]
 name = "kizuna-mirror"
-version = "2.0.3"
+version = "2.0.6"
 edition = "2021"
 description = "Kizuna Mirror - AirPlay receiver for Windows (iPhone/iPad screen mirroring up to 1080p60, engine: UxPlay) + Android mirroring (scrcpy). Native Rust UI, no Electron."
 license = "GPL-3.0"

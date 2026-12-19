@@ -14,7 +14,7 @@ use std::io::{BufRead, BufReader};
 use std::process::{Child, Stdio};
 use std::sync::mpsc::{channel, Receiver, Sender};
 
-const VERSION: &str = "2.0.3";
+const VERSION: &str = "2.0.6";
 
 // Palette (matches the v1.x dark UI)
 const BG: egui::Color32 = egui::Color32::from_rgb(10, 10, 22);
@@ -734,11 +734,11 @@ impl App {
             );
             ui.checkbox(
                 &mut self.settings.hw_decode,
-                "Decode hardware D3D11 penuh di GPU (decoder + converter + sink — kunci smooth 60fps; matikan kalau layar hitam)",
+                "Pipeline D3D11 di GPU (sink D3D11, decoder dipilih otomatis — kunci smooth 60fps; matikan kalau layar hitam)",
             );
             ui.checkbox(
                 &mut self.settings.low_latency,
-                "Mode Lancar — frame dipacing sinkron timestamp (anti patah-patah), buffer audio kecil, prioritas proses tinggi",
+                "Mode Lancar (ANTI-DELAY, nyalakan buat streaming) — frame langsung ditampilkan tanpa ditahan sinkronisasi, buffer audio kecil, prioritas proses tinggi",
             );
             ui.checkbox(&mut self.settings.audio, "Audio dari iPhone keluar di PC");
             ui.checkbox(&mut self.settings.fps_data, "Tampilkan data FPS di log");

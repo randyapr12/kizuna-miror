@@ -2,10 +2,11 @@
 
 Aplikasi Windows untuk **mirroring iPhone (AirPlay) dan Android (USB/Wi-Fi)** ke PC dalam satu UI — dengan target HD 1080p60, mode khusus OBS, dan kontrol dua arah untuk Android.
 
-![version](https://img.shields.io/badge/version-2.0.3-blue) ![platform](https://img.shields.io/badge/platform-Windows%2010%2F11-lightgrey) [![download](https://img.shields.io/badge/download-v2.0.3-brightgreen)](https://github.com/randyapr12/kizuna-miror/releases/tag/v2.0.3)
+![version](https://img.shields.io/badge/version-2.0.6-blue) ![platform](https://img.shields.io/badge/platform-Windows%2010%2F11-lightgrey) [![download](https://img.shields.io/badge/download-v2.0.6-brightgreen)](https://github.com/randyapr12/kizuna-miror/releases/tag/v2.0.6)
 
 ## Fitur
 
+- **v2.0.6: smooth + anti-delay (terkonfirmasi enak buat streaming)** — pipeline video sink D3D11 dengan decoder auto-plug (memaksa decoder+converter D3D11 bikin pipeline gagal dibangun), Mode Lancar kini anti-delay beneran: frame langsung ditampilkan tanpa ditahan sinkronisasi, buffer audio 0,05 detik, prioritas High. Pastikan Mode Lancar menyala.
 - **v2.0.3: perbaikan regresi v2.0.2** — engine langsung berhenti kalau nama receiver mengandung spasi (parser `arguments.txt` tidak menerima kutip/spasi di nilai); spasi pada nama sekarang otomatis jadi strip (`Kizuna-Mirror` di iPhone), pipeline OBS tidak lagi ditulis ke file itu.
 - **v2.0.2: smooth 60 fps beneran** — ketemu akar masalah patah-patah: engine UxPlay membaca opsinya dari `arguments.txt` (masih berisi default `-n uxplay-windows -nh`, cap 30 fps), bukan dari argumen aplikasi, jadi preset 1080p60/Mode Lancar tidak pernah terjamin diterapkan. Sekarang aplikasi menulis `arguments.txt` setiap receiver dimulai, pipeline video full GPU (decoder D3D11 + converter D3D11 + sink D3D11, frame tidak bolak-balik CPU↔GPU), dan frame dipacing sinkron timestamp (anti judder).
 - **v2.0.1: perbaikan engine nyangkut** — di v2.0 engine iPhone bisa orphan dan menumpuk dobel (penyebab mirroring lag/tidak smooth); sekarang selalu satu engine, status jujur, Berhenti/tutup aplikasi benar-benar mematikan engine.
@@ -25,13 +26,13 @@ Aplikasi Windows untuk **mirroring iPhone (AirPlay) dan Android (USB/Wi-Fi)** ke
 
 ## Download
 
-### ⬇️ [Download KizunaMirror-2.0.3-win.zip (119 MB)](https://github.com/randyapr12/kizuna-miror/releases/download/v2.0.3/KizunaMirror-2.0.3-win.zip)
+### ⬇️ [Download KizunaMirror-2.0.6-win.zip (119 MB)](https://github.com/randyapr12/kizuna-miror/releases/download/v2.0.6/KizunaMirror-2.0.6-win.zip)
 
 Semua versi ada di halaman [Releases](https://github.com/randyapr12/kizuna-miror/releases).
 
 Ekstrak zip-nya, jalankan `KizunaMirror.exe` (SmartScreen: *More info → Run anyway*). Panduan lengkap ada di `CARA-PAKAI.txt` (ikut di dalam zip).
 
-SHA-256 file zip: `337c357c4617125bc3c914f0821521bc0e7a3ec84ae90f6b4e0df8f886f04f1f`
+SHA-256 file zip: `244967f244f94b16b0b95053a51a1db596c22dcef9877e3077bc5dc042ebbb7e`
 
 ## Build dari source
 

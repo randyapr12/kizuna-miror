@@ -74,33 +74,33 @@ pub fn build_args(s: &Settings) -> Vec<String> {
             args.push("-fs".into());
         }
         if s.hw_decode {
-            // Full GPU pipeline, frames never leave GPU memory:
-            // d3d11h264dec (DXVA decode on the GPU) -> d3d11convert
-            // (GPU color conversion) -> d3d11videosink (D3D11 swapchain).
-            // Before v2.0.2 only the sink was D3D11 while the decoder stayed
-            // at the "decodebin" default and the converter at software
-            // "videoconvert", so every frame was copied GPU->CPU, converted
-            // on the CPU, then uploaded back to the GPU -- a classic source
-            // of judder at 1080p60. The bundled engine (GStreamer 1.28.1
-            // d3d11 plugin) ships all three elements.
-            args.push("-vd".into());
-            args.push(if p.h265 { "d3d11h265dec" } else { "d3d11h264dec" }.into());
-            args.push("-vc".into());
-            args.push("d3d11convert".into());
+            // Only pin the sink to D3D11 and let decodebin auto-plug the
+            // decoder/converter chain (it picks d3d11h264dec + download/
+            // convert as needed, correctly negotiated by GStreamer itself).
+            // Explicitly forcing "-vd d3d11h264dec -vc d3d11convert" (v2.0.2/
+            // v2.0.3) made UxPlay fail to construct its video pipeline at
+            // mirroring start ("video_source Internal data stream error")
+            // even though the same elements chain fine in a manual
+            // gst pipeline on the same PC -- UxPlay's own pipeline
+            // construction (appsrc caps / inserted capsfilter) does not
+            // negotiate with the forced D3D11Memory chain.
             args.push("-vs".into());
             args.push("d3d11videosink".into());
         }
-        // Mode Lancar: "-al 0.1" shrinks the audio latency reported to the
-        // client from the 0.25s default, and the engine process priority is
-        // raised to High (see main.rs). Deliberately NO "-vsync no" anymore:
-        // that disabled timestamp synchronization so frames were presented
-        // the instant they decoded, with uneven pacing -- lower latency but
-        // visibly patah-patah (judder). Upstream UxPlay recommends the
-        // default timestamp synchronization for smooth 60 fps playback, which
-        // is also how AirServer paces frames.
+        // Mode Lancar = low-latency: "-vsync no" presents frames the instant
+        // they decode instead of holding them for timestamp synchronization,
+        // and "-al 0.05" shrinks the audio latency reported to the client
+        // (video is held back to stay in sync with audio, so a smaller
+        // value also cuts video delay). v2.0.2 removed "-vsync no" fearing
+        // judder, but the patah-patah back then was the 30 fps cap from the
+        // stale arguments.txt, not pacing; with a true 60 fps source Randy
+        // reported the synchronized path's delay as the bigger problem
+        // (2026-12-20), so low-latency presentation is back.
         if s.low_latency {
+            args.push("-vsync".into());
+            args.push("no".into());
             args.push("-al".into());
-            args.push("0.1".into());
+            args.push("0.05".into());
         }
         if !s.audio {
             args.push("-as".into());

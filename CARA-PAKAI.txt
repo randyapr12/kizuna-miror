@@ -1,8 +1,20 @@
-KIZUNA MIRROR v2.0.3 — Mirroring iPhone & Android ke Windows
+KIZUNA MIRROR v2.0.6 — Mirroring iPhone & Android ke Windows
 ============================================================
 
 Satu aplikasi untuk dua-duanya.
 Tab "iPhone (AirPlay)" dan tab "Android (USB / Wi-Fi)" di bagian atas.
+
+BARU DI v2.0.6 (smooth + anti-delay, terkonfirmasi enak buat streaming)
+- Pipeline video: sink D3D11 dengan decoder dipilih otomatis oleh
+  GStreamer. Memaksa decoder+converter D3D11 (v2.0.2/v2.0.3) bikin
+  pipeline gagal dibangun pas mirroring mulai, jadi cara itu dibuang.
+- Mode Lancar sekarang benar-benar ANTI-DELAY: frame langsung
+  ditampilkan tanpa ditahan sinkronisasi timestamp, buffer audio
+  diperkecil (0,05 detik), prioritas proses engine High.
+  PENTING: pastikan centang Mode Lancar MENYALA — kalau mati,
+  delay-nya kerasa banget.
+- Nama receiver tampil di iPhone sebagai "Kizuna-Mirror" (spasi
+  jadi strip, batas parser engine).
 
 BARU DI v2.0.3 (perbaikan regresi v2.0.2)
 - Di v2.0.2 engine langsung berhenti begitu dimulai kalau nama
