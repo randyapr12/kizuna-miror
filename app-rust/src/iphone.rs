@@ -194,20 +194,40 @@ pub fn write_arguments_txt(s: &Settings) -> Option<PathBuf> {
     let path = arguments_txt_path()?;
     let dir = path.parent()?;
     std::fs::create_dir_all(dir).ok()?;
-    let args = build_args(s);
-    // Single line, space-separated, shlex-style quoting for values that
-    // contain spaces (receiver name, -vrtp/-artp pipelines).
-    let line = args
-        .iter()
-        .map(|a| {
-            if a.contains(' ') || a.contains('"') {
-                format!("\"{}\"", a.replace('"', "\\\""))
-            } else {
-                a.clone()
-            }
-        })
-        .collect::<Vec<_>>()
-        .join(" ");
+    // The engine's arguments.txt parser splits the whole file on whitespace
+    // with NO quote handling (verified on Randy's PC 2026-12-20: quoted,
+    // single-quoted, backslash-escaped and one-per-line forms all make the
+    // engine exit immediately). Every value must be a single token:
+    // - receiver name: whitespace becomes "-" ("Kizuna Mirror" would kill
+    //   the engine; it shows on the iPhone as "Kizuna-Mirror"),
+    // - -vrtp/-artp pipelines contain required spaces and cannot be
+    //   expressed at all, so they are left out of the file (they are still
+    //   passed on the command line; OBS Direct is best-effort with this
+    //   engine build).
+    let raw = build_args(s);
+    let mut args: Vec<String> = Vec::new();
+    let mut i = 0;
+    while i < raw.len() {
+        let a = &raw[i];
+        if (a == "-vrtp" || a == "-artp") && i + 1 < raw.len() {
+            i += 2;
+            continue;
+        }
+        if a == "-n" && i + 1 < raw.len() {
+            args.push(a.clone());
+            args.push(
+                raw[i + 1]
+                    .split_whitespace()
+                    .collect::<Vec<_>>()
+                    .join("-"),
+            );
+            i += 2;
+            continue;
+        }
+        args.push(a.clone());
+        i += 1;
+    }
+    let line = args.join(" ");
     if path.exists() {
         if let Ok(old) = std::fs::read_to_string(&path) {
             let bak = dir.join("arguments.txt.bak-kizuna");

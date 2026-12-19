@@ -1,8 +1,17 @@
-KIZUNA MIRROR v2.0.2 — Mirroring iPhone & Android ke Windows
+KIZUNA MIRROR v2.0.3 — Mirroring iPhone & Android ke Windows
 ============================================================
 
 Satu aplikasi untuk dua-duanya.
 Tab "iPhone (AirPlay)" dan tab "Android (USB / Wi-Fi)" di bagian atas.
+
+BARU DI v2.0.3 (perbaikan regresi v2.0.2)
+- Di v2.0.2 engine langsung berhenti begitu dimulai kalau nama
+  receiver mengandung spasi (default "Kizuna Mirror"): parser
+  arguments.txt engine tidak menerima tanda kutip/spasi di nilai.
+  Sekarang spasi pada nama otomatis jadi strip saat ditulis ke
+  engine, jadi di iPhone namanya tampil "Kizuna-Mirror".
+- Pipeline Mode OBS tidak lagi ditulis ke arguments.txt (tidak bisa
+  diekspresikan di file itu); hanya dikirim lewat argumen CLI.
 
 BARU DI v2.0.2 (smooth 60 fps)
 - Ketemu penyebab mirroring patah-patah: engine membaca opsinya dari

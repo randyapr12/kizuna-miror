@@ -14,7 +14,7 @@ use std::io::{BufRead, BufReader};
 use std::process::{Child, Stdio};
 use std::sync::mpsc::{channel, Receiver, Sender};
 
-const VERSION: &str = "2.0.2";
+const VERSION: &str = "2.0.3";
 
 // Palette (matches the v1.x dark UI)
 const BG: egui::Color32 = egui::Color32::from_rgb(10, 10, 22);
@@ -157,6 +157,9 @@ impl App {
         ));
         if iphone::programdata_arguments_exists() {
             self.log("PERINGATAN: ada C:\\ProgramData\\uxplay-windows\\arguments.txt yang menimpa konfigurasi aplikasi ini. Hapus file itu supaya preset/fps dari sini yang dipakai engine.");
+        }
+        if s.mode == "obs" {
+            self.log("Catatan Mode OBS: pipeline RTP tidak bisa ditulis ke arguments.txt engine (parser-nya tidak menerima spasi), jadi pipeline hanya dikirim lewat argumen CLI. Kalau source OBS tetap kosong, itu batas engine ini — Mode Jendela adalah jalur yang terverifikasi smooth.");
         }
         self.log(&format!("Menjalankan engine: uxplay-windows.exe {}", args.join(" ")));
         let spawned = sys::quiet_command(&exe.to_string_lossy())
